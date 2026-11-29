@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesquisa</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(
+          ellipse 600px 380px at 50% 35%,
+          rgba(35, 85, 150, 0.16),
+          transparent 75%
+        ),
+        #101318;
+
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 40px 16px;
+    }
+
+    body.showing-results {
+      justify-content: flex-start;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      min-width: 0;
+    }
+
+    .intro-header {
+      margin-bottom: 14px;
+      padding: 0 4px;
+      display: none;
+    }
+
+    .intro-title {
+      font-size: 23px;
+      font-weight: 700;
+      color: #e8edf5;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .intro-description {
+      font-size: 13.5px;
+      color: #929eaf;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    input[type="text"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 16px;
+      border-radius: 28px;
+      border: 1px solid #333;
+      background-color: #1e1e1e;
+      color: #fff;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: #4a90e2;
+    }
+
+    .search-box button {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    button {
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 28px;
+      border: none;
+      background-color: #4a90e2;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #357abd;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background-color: #4a90e2;
+    }
+
+    .recent-box {
+      font-size: 14px;
+      color: #9aa0a6;
+      line-height: 1.65;
+      padding: 4px 8px;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .recent-label {
+      display: block;
+      color: #e0e0e0;
+      font-weight: 600;
+      margin-bottom: 9px;
+    }
+
+    .recent-item {
+      display: inline-block;
+      font-size: 14px;
+      color: #a8c7fa;
+      background: #1c2635;
+      border: 1px solid #34445b;
+      border-radius: 18px;
+      padding: 5px 11px;
+      margin: 0 5px 8px 0;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .recent-item:hover {
+      color: #d3e3fd;
+      background: #26364b;
+      border-color: #54749c;
+    }
+
+    .recent-link-btn {
+      background: #1c2635;
+      border: 1px solid #34445b;
+      padding: 5px 12px;
+      margin-left: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #a8c7fa;
+      border-radius: 16px;
+      display: inline-block;
+    }
+
+    .recent-link-btn:hover {
+      background: #26364b;
+      border-color: #54749c;
+      color: #d3e3fd;
+    }
+
+    .clear-history-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin-left: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #ff9e64;
+      border-radius: 0;
+      display: inline;
+    }
+
+    .clear-history-btn:hover {
+      background: none;
+      color: #ffb482;
+      text-decoration: underline;
+    }
+
+    .status-bar {
+      font-size: 14px;
+      color: #9aa0a6;
+      margin-bottom: 14px;
+      padding-left: 8px;
+      display: none;
+    }
+
+    .status-bar strong {
+      color: #fff;
+    }
+
+    .results-wrapper {
+      background-color: #1e1e1e;
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      min-height: 60px;
+    }
+
+    .bottom-recent-bar {
+      display: none;
+      margin-top: 14px;
+      text-align: right;
+    }
+
+    .bottom-recent-bar .recent-link-btn {
+      margin-left: 0;
+    }
+
+    .message {
+      display: none;
+      color: #9aa0a6;
+      font-size: 14px;
+      padding: 12px 8px;
+      line-height: 1.5;
+    }
+
+    .message.error {
+      color: #f28b82;
+    }
+
+    /* Esconde a barra de busca duplicada do widget do Google */
+    .gsc-search-box-tools,
+    .gsc-search-box {
+      display: none !important;
+    }
+
+    /* Esconde avisos de "Exibindo resultado para..." / "Você quis dizer..." quando aparecerem */
+    .gs-spelling,
+    .gsc-query-info {
+      display: none !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="intro-header" id="introHeader">
+      <div class="intro-title">instauroid</div>
+      <p class="intro-description">Ferramenta para pesquisar usuário ou termo específico do Instagram.</p>
+    </div>
+
+    <form class="search-box" id="searchForm">
+      <input
+        type="text"
+        id="userInput"
+        placeholder="Digite o usuário..."
+        autocomplete="off"
+        required
+      >
+      <button type="submit">Pesquisar</button>
+    </form>
+
+    <div class="recent-box" id="recentBox"></div>
+
+    <div class="status-bar" id="statusBar">
+      <span id="statusLabel">Resultados para: </span><strong id="displayedTerm"></strong>
+      <button type="button" class="recent-link-btn" id="showRecentBtn">Ver recentes</button>
+    </div>
+
+    <div class="results-wrapper" id="resultsWrapper">
+      <div class="message" id="searchMessage" role="status" aria-live="polite"></div>
+      <div id="googleResults"></div>
+    </div>
+
+    <div class="bottom-recent-bar" id="bottomRecentBar">
+      <button type="button" class="recent-link-btn" id="showRecentBtnBottom">Ver recentes</button>
+    </div>
+  </div>
+
+  <script>
+    window.__gcse = {
+      parsetags: 'explicit',
+      callback: function () {
+        try {
+          google.search.cse.element.render({
+            div: 'googleResults',
+            tag: 'search',
+            gname: 'instaSearch'
+          });
+          googleReady = true;
+
+          if (pendingSearch) {
+            const termToRun = pendingSearch;
+            pendingSearch = '';
+            executeSearch(termToRun);
+          }
+        } catch (error) {
+          showMessage('Não foi possível inicializar a pesquisa do Google. Verifique sua conexão e tente novamente.', true);
+        }
+      }
+    };
+  </script>
+  <script async src="https://cse.google.com/cse.js?cx=3632dd8ed66fc46ee"></script>
+
+  <script>
+    const RECENT_STORAGE_KEY = 'recent_insta_searches_v1';
+    const MAX_RECENT = 25;
+    const CREDIT_WORDS = ['josesonho1'];
+
+    const introHeader = document.getElementById('introHeader');
+    const searchForm = document.getElementById('searchForm');
+    const submitBtn = searchForm.querySelector('button[type="submit"]');
+    const userInput = document.getElementById('userInput');
+    const recentBox = document.getElementById('recentBox');
+    const statusBar = document.getElementById('statusBar');
+    const statusLabel = document.getElementById('statusLabel');
+    const displayedTerm = document.getElementById('displayedTerm');
+    const showRecentBtn = document.getElementById('showRecentBtn');
+    const bottomRecentBar = document.getElementById('bottomRecentBar');
+    const showRecentBtnBottom = document.getElementById('showRecentBtnBottom');
+    const resultsWrapper = document.getElementById('resultsWrapper');
+    const googleResults = document.getElementById('googleResults');
+    const searchMessage = document.getElementById('searchMessage');
+
+    let googleReady = false;
+    let pendingSearch = '';
+    let loadTimer = null;
+    let fallbackFinishTimer = null;
+    let hasSearched = false;
+    let currentRawTerm = '';
+
+    function setLoadingStatus(isLoading, customText) {
+      submitBtn.disabled = Boolean(isLoading);
+
+      if (isLoading) {
+        statusLabel.textContent = customText || 'Conectando... Aguarde.';
+        displayedTerm.textContent = '';
+        bottomRecentBar.style.display = 'none';
+      } else {
+        statusLabel.textContent = 'Resultados para: ';
+        displayedTerm.textContent = currentRawTerm;
+        bottomRecentBar.style.display = 'block';
+      }
+    }
+
+    function isGoogleLoadingVisual() {
+      const loadingNode = googleResults.querySelector(
+        '.gsc-loading-resultsRoot, .gsc-loading-fade, [style*="opacity"]'
+      );
+      if (!loadingNode) return false;
+
+      if (
+        loadingNode.classList.contains('gsc-loading-resultsRoot') ||
+        loadingNode.classList.contains('gsc-loading-fade')
+      ) {
+        return true;
+      }
+
+      const opacityVal = parseFloat(loadingNode.style.opacity);
+      return !Number.isNaN(opacityVal) && opacityVal < 1;
+    }
+
+    const resultsObserver = new MutationObserver(function () {
+      if (!hasSearched) return;
+
+      const hasRenderedItems = googleResults.querySelector(
+        '.gsc-webResult, .gs-no-results-result, .gsc-resultsRoot'
+      );
+
+      if (isGoogleLoadingVisual()) {
+        setLoadingStatus(true, 'Conectando... Aguarde.');
+      } else if (hasRenderedItems) {
+        if (fallbackFinishTimer) clearTimeout(fallbackFinishTimer);
+        setLoadingStatus(false);
+      }
+    });
+
+    resultsObserver.observe(googleResults, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style']
+    });
+
+    function normalizeRecentList(rawList) {
+      if (!Array.isArray(rawList)) rawList = [];
+
+      const creditLower = CREDIT_WORDS.map(word => word.toLowerCase());
+
+      const withoutCredits = rawList.filter(item =>
+        typeof item === 'string' &&
+        item.trim() &&
+        !creditLower.includes(item.toLowerCase())
+      );
+
+      const regular = withoutCredits.slice(0, MAX_RECENT);
+
+      return [...regular, ...CREDIT_WORDS];
+    }
+
+    function loadRecentSearches() {
+      try {
+        const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return normalizeRecentList(parsed);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecentSearches(list) {
+      try {
+        localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(normalizeRecentList(list)));
+      } catch (e) {
+        // Ignora falhas de armazenamento caso o navegador bloqueie
+      }
+    }
+
+    function addRecentSearch(term) {
+      const normalized = term.toLowerCase();
+      const current = loadRecentSearches();
+      const filtered = current.filter(item => item.toLowerCase() !== normalized);
+      filtered.unshift(term);
+      saveRecentSearches(filtered);
+    }
+
+    function renderRecentSearches() {
+      if (hasSearched) {
+        introHeader.style.display = 'none';
+        recentBox.style.display = 'none';
+        return;
+      }
+
+      const items = loadRecentSearches();
+
+      if (!items.length) {
+        introHeader.style.display = 'block';
+        recentBox.style.display = 'none';
+        recentBox.textContent = '';
+        return;
+      }
+
+      introHeader.style.display = 'block';
+      recentBox.textContent = '';
+
+      const label = document.createElement('span');
+      label.className = 'recent-label';
+      label.textContent = 'Recentes: ';
+      recentBox.appendChild(label);
+
+      items.forEach((term) => {
+        const span = document.createElement('span');
+        span.className = 'recent-item';
+        span.textContent = term;
+
+        span.addEventListener('click', function () {
+          userInput.value = term;
+          startSearch(term);
+        });
+
+        recentBox.appendChild(span);
+      });
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'clear-history-btn';
+      clearBtn.textContent = 'Limpar histórico';
+      clearBtn.addEventListener('click', function () {
+        if (window.confirm('Deseja realmente limpar o histórico de pesquisas recentes?')) {
+          try {
+            localStorage.removeItem(RECENT_STORAGE_KEY);
+          } catch (e) {}
+          renderRecentSearches();
+        }
+      });
+
+      recentBox.appendChild(clearBtn);
+      recentBox.style.display = 'block';
+    }
+
+    function handleShowRecent(shouldScrollTop = false) {
+      hasSearched = false;
+      submitBtn.disabled = false;
+      if (fallbackFinishTimer) clearTimeout(fallbackFinishTimer);
+      document.body.classList.remove('showing-results');
+      statusBar.style.display = 'none';
+      bottomRecentBar.style.display = 'none';
+      resultsWrapper.style.display = 'none';
+      hideMessage();
+      renderRecentSearches();
+
+      if (shouldScrollTop) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    showRecentBtn.addEventListener('click', function () {
+      handleShowRecent(false);
+    });
+
+    showRecentBtnBottom.addEventListener('click', function () {
+      handleShowRecent(true);
+    });
+
+    function startSearch(rawTerm) {
+      const cleanUser = rawTerm.replace(/^@+/, '');
+      if (!cleanUser) return;
+
+      hasSearched = true;
+      currentRawTerm = rawTerm;
+      document.body.classList.add('showing-results');
+      introHeader.style.display = 'none';
+      recentBox.style.display = 'none';
+
+      addRecentSearch(rawTerm);
+
+      setLoadingStatus(true, 'Conectando... Aguarde.');
+      statusBar.style.display = 'block';
+      resultsWrapper.style.display = 'block';
+      hideMessage();
+
+      if (googleReady) {
+        executeSearch(cleanUser);
+      } else {
+        pendingSearch = cleanUser;
+        showMessage('Conectando ao mecanismo de pesquisa...');
+        startLoadTimeout();
+      }
+    }
+
+    searchForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const rawTerm = userInput.value.trim();
+      if (!rawTerm) return;
+
+      startSearch(rawTerm);
+    });
+
+    function executeSearch(term) {
+      try {
+        const element = google.search.cse.element.getElement('instaSearch');
+
+        if (!element) {
+          pendingSearch = term;
+          showMessage('A pesquisa ainda está sendo preparada. Tente novamente em alguns segundos.');
+          return;
+        }
+
+        hideMessage();
+        setLoadingStatus(true, 'Conectando... Aguarde.');
+
+        if (fallbackFinishTimer) clearTimeout(fallbackFinishTimer);
+        fallbackFinishTimer = setTimeout(function () {
+          if (hasSearched && !isGoogleLoadingVisual()) {
+            setLoadingStatus(false);
+          }
+        }, 4000);
+
+        // Aspas reduzem a troca automática por palavras alternativas/parecidas
+        const exactQuery = `"${term}" site:www.instagram.com`;
+        element.execute(exactQuery);
+      } catch (error) {
+        showMessage('Ocorreu um erro ao realizar a pesquisa. Tente novamente.', true);
+      }
+    }
+
+    function showMessage(message, isError) {
+      if (isError) {
+        submitBtn.disabled = false;
+      }
+      searchMessage.textContent = message;
+      searchMessage.className = isError ? 'message error' : 'message';
+      searchMessage.style.display = 'block';
+    }
+
+    function hideMessage() {
+      searchMessage.style.display = 'none';
+      searchMessage.textContent = '';
+    }
+
+    function startLoadTimeout() {
+      if (loadTimer) clearTimeout(loadTimer);
+
+      loadTimer = setTimeout(function () {
+        if (!googleReady) {
+          showMessage('O Google ainda está carregando. Aguarde mais um instante ou verifique sua conexão.', true);
+        }
+      }, 15000);
+    }
+
+    renderRecentSearches();
+  </script>
+
+</body>
+</html>
